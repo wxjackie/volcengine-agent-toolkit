@@ -23,10 +23,13 @@
 按公开接口确认采集状态、留存与支持版本，不为了补样本自动创建扫描任务。
 不要使用 KEYS *、全库遍历、抓取数据值或压测作为默认诊断手段。
 
-慢日志需要报告耗时范围时，从同一窗口互不重叠的完整响应页计算样本数和极值。以下按命令聚合 `QueryTimes`（µs），最后转为 ms；只有部分页或可见记录时，仅报告该样本的范围。报告频率时，按同一命令的相邻记录计算间隔。
+用同一窗口请求慢日志（QueryStartTime / QueryEndTime），按 ListOver / Context 翻页。仅给 PageSize 得到的近期样本不能代表指定窗口；补查窗口后再汇总。以下示例对互不重叠的响应页按实际执行时间二次筛选，使用左闭右开窗口及 UTC 整秒时间，再按命令统计样本数和耗时（µs 转 ms）。时间格式不同先规范化；只读到部分页就注明覆盖范围。单一命令的频率从该命令相邻记录计算。
 
 ```sh
-jq -s '[.[].Result.SlowQuery[] | {cmd:(.QueryText | capture("^ *(?<cmd>[^ ]+)").cmd | ascii_upcase), us:(.QueryTimes | tonumber)}]
+jq -s --arg start "$START_UTC" --arg end "$END_UTC" '
+       ($start | fromdateiso8601) as $a | ($end | fromdateiso8601) as $b
+       | [.[].Result.SlowQuery[] | (.ExecutionStartTime | fromdateiso8601) as $t
+          | select($a <= $t and $t < $b) | {cmd:(.QueryText | capture("^ *(?<cmd>[^ ]+)").cmd | ascii_upcase), us:(.QueryTimes | tonumber)}]
        | group_by(.cmd) | map({cmd:.[0].cmd, samples:length,
          min_ms:(map(.us)|min/1000), max_ms:(map(.us)|max/1000)})' page*.json
 ```
