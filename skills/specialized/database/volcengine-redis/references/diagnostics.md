@@ -23,6 +23,14 @@
 按公开接口确认采集状态、留存与支持版本，不为了补样本自动创建扫描任务。
 不要使用 KEYS *、全库遍历、抓取数据值或压测作为默认诊断手段。
 
+慢日志需要报告耗时范围时，从同一窗口互不重叠的完整响应页计算样本数和极值。以下按命令聚合 `QueryTimes`（µs），最后转为 ms；只有部分页或可见记录时，仅报告该样本的范围。报告频率时，按同一命令的相邻记录计算间隔。
+
+```sh
+jq -s '[.[].Result.SlowQuery[] | {cmd:(.QueryText | capture("^ *(?<cmd>[^ ]+)").cmd | ascii_upcase), us:(.QueryTimes | tonumber)}]
+       | group_by(.cmd) | map({cmd:.[0].cmd, samples:length,
+         min_ms:(map(.us)|min/1000), max_ms:(map(.us)|max/1000)})' page*.json
+```
+
 ## 云监控
 
 依据：[Redis 指标](https://docs.volcengine.com/docs/cache/monitoring-metric?lang=zh)、

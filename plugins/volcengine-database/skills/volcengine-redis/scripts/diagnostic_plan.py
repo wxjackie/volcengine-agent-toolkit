@@ -82,18 +82,32 @@ def build_plan(region, instance, start, end, sources, metric=None, now=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ('region', 'instance-id', 'start', 'end'):
+    for flag in ('region', 'instance-id'):
         parser.add_argument('--' + flag, required=True)
+    window = parser.add_mutually_exclusive_group(required=True)
+    window.add_argument('--start')
+    window.add_argument('--anchor', help='fixed task start time including timezone')
+    parser.add_argument('--end')
+    parser.add_argument('--minutes', type=int)
+    parser.add_argument('--lag-minutes', type=int)
     parser.add_argument('--sources', nargs='+', choices=['slow', 'big', 'hot', 'tasks', 'audit', 'metrics'], required=True)
     parser.add_argument('--metric-spec', help='JSON file: verified metric identifiers, period, statistics, optional Dimensions (excluding ResourceID)')
     args = parser.parse_args()
     try:
+        if args.anchor is not None:
+            if args.end or not args.minutes or args.minutes < 0 or (args.lag_minutes or 0) < 0:
+                parser.error('--anchor requires positive --minutes, optional nonnegative --lag-minutes, and no --end')
+            end = timestamp(args.anchor).replace(second=0, microsecond=0) - dt.timedelta(minutes=args.lag_minutes or 0)
+            args.start = (end - dt.timedelta(minutes=args.minutes)).isoformat()
+            args.end = end.isoformat()
+        elif not args.end or args.minutes is not None or args.lag_minutes is not None:
+            parser.error('--start requires --end; minutes and lag apply only to --anchor')
         metric = None
         if args.metric_spec:
             with open(args.metric_spec) as stream:
                 metric = json.load(stream)
         result = build_plan(args.region, args.instance_id, args.start, args.end, args.sources, metric)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, OverflowError) as error:
         parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

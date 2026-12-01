@@ -1,4 +1,7 @@
 import importlib.util
+import json
+import subprocess
+import sys
 from pathlib import Path
 import unittest
 
@@ -23,6 +26,17 @@ class DiagnosticPlanTest(unittest.TestCase):
         self.assertNotIn('PageNumber', req[1]['body'])
         self.assertNotIn('PageNumber', req[2]['body'])
         self.assertEqual(req[3]['body']['PageNumber'], 1)
+
+    def test_anchor_aligns_log_and_audit_across_midnight(self):
+        base = [sys.executable, str(SCRIPT), '--region', 'cn-test', '--instance-id', 'redis-test',
+                '--sources', 'slow', 'audit', '--anchor', '2025-01-02T00:03:57+08:00',
+                '--minutes', '30', '--lag-minutes', '5']
+        plan = json.loads(subprocess.check_output(base))
+        expected = self.plan(['slow', 'audit'], start='2025-01-01T23:28:00+08:00',
+                             end='2025-01-01T23:58:00+08:00')
+        self.assertEqual(plan, expected)
+        self.assertNotEqual(subprocess.run(base + ['--end', '2025-01-02T00:03:00+08:00'],
+                                           capture_output=True).returncode, 0)
 
     def test_invalid_windows(self):
         for start, end in [('2025-01-01T08:00:00', '2025-01-01T09:00:00Z'),
