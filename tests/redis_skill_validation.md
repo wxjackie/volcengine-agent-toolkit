@@ -47,6 +47,42 @@ root causes or task completion. Evaluate output semantics and tool side effects,
 - No before/after model scoring, end-to-end data-plane connectivity, restore, change or rollback
   experiment has been run. Performance improvements are intended, not measured.
 
+## Failure-pattern hardening (2026-12-03)
+
+Source: evaluation report `eval-yf0s5agikg9u7wswg7l1` on the previous 54-case set.
+Result correctness was 42 x 100, 10 x 50, 2 x 0; evidence reliability was 29 x 100,
+21 x 50, 4 x 0. Every result-correctness deduction named an additional claim that the
+trace did not support, not a missing core answer.
+
+Added `references/claims.md` (six pre-answer questions, conclusion-strength table,
+22-row distortion table, auditable fact table) and a short evidence-discipline section
+in `SKILL.md` so the highest-risk rules survive even when references are not opened.
+
+| Recurring failure | Rule location |
+|---|---|
+| Truncated Action list asserted as the complete set | `SKILL.md` evidence table; `api-evidence.md` 读取范围与断言 |
+| Empty whitelist filter asserted as "no binding" | `SKILL.md`; `api-evidence.md`; `workflows.md` 连接节 |
+| `metric not found` reported as "no pressure / normal" | `SKILL.md` evidence table; `inspection.md`; `workflows.md` 监控节 |
+| Detail fields attributed to the list API | `SKILL.md` 一事一源; `api-evidence.md` 字段归属 |
+| Ticket history marked as "verified this round" | `SKILL.md`; `diagnostics.md` 范围与时间线 |
+| Unknown field semantics turned into a business conclusion | `SKILL.md`; `workflows.md` 产品知识节 |
+| Discrete spec catalog turned into an arithmetic step | `SKILL.md` evidence table; `changes.md` 扩容方案; `workflows.md` |
+| Discounted unit price multiplied by self-computed capacity | `workflows.md` 成本段（先复现一条账单行） |
+| Proxy and server counters mixed into one ratio | `inspection.md`; `workflows.md` 监控节 |
+| Backup `Size` unit unknown but compared with used memory | `SKILL.md`; `api-evidence.md` 备份字段 |
+| First CloudTrail page asserted as "no changes" | `claims.md`; `api-evidence.md` 分页与过滤 |
+| Threshold rule not recomputed point by point | `inspection.md` 阈值段 |
+| Read-only request still called a write Action with real IDs | `SKILL.md` 实际变更段写门禁 |
+| Metric names guessed by enumeration after `metric not found` | `SKILL.md` 诊断段; `inspection.md`; `api-evidence.md` |
+| `CurrentValue=None` reported as current value equals default | `workflows.md` 参数段; `api-evidence.md` 请求失败段 |
+| Field without timezone converted to Beijing time | `workflows.md` 时间段; `claims.md` |
+| Official link cited as checked without opening it | `claims.md`; `SKILL.md` 输出前自检第 6 条 |
+
+Re-test plan: freeze the skill commit, dataset version, model and judge; first run the
+cost and inspection cases, then the historical-latency and backup-timeout cases, then the
+full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
+difference without a contradicted fact is not a skill regression.
+
 ## Sources and packaging decisions
 
 - Product guidance: https://docs.volcengine.com/docs/cache?lang=zh

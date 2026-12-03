@@ -14,6 +14,12 @@ ServiceType 用于确定产品类型；某个模块能否使用，要查该模�
 没有价格数据只给计算口径和缺口，不编造金额、优惠或节省比例。
 成本回答先找同时匹配目标资源 ID、产品、账期及计费模式的账单行。账号级汇总可作背景；其中各行归属、代金券抵扣或出账延迟，只有关联明细才能判定。并列金额时逐项沿用字段含义：折后金额（DiscountBillAmount）、应付（PayableAmount）、已付（PaidAmount）。缺已付字段就留空。某行折后单价与原价的比值仅适用于该行；跨行外推时先核实 SKU、计量单位、数量和折扣适用范围。
 
+做任何金额测算前，先用 `金额 ÷ (数量 × 时长 × 单价)` 复现至少一条已有账单行；对不上差额、四舍五入、代金券或出账延迟时，只给公式、字段和缺口，不给确定金额，也不写“公式已确认”。测算必须写明目标档位、时长、折扣和未含项；没有目标规格或报价时停在口径。
+
+规格与配额按接口实际返回的档位原样引用，不把离散档位推成等差步长，也不补未返回的上下限。`ServiceType=Basic` 只说明产品类型，不能据此断言“没有模块能力”；模块可用性按版本、部署条件和官方条款判断。
+
+`NoAuthMode`、`VpcAuthMode`、`IsSaleSpec` 等字段只按返回值和官方定义解释；未读到定义时写“字段含义待核实”，不据此断定“已开密码”“必须提供密码”或“不可变配”。
+
 低用量不自动授权缩容，也不证明该容量能承受峰值。
 
 ## 盘点和漂移
@@ -22,9 +28,9 @@ ServiceType 用于确定产品类型；某个模块能否使用，要查该模�
 把分片数、每分片内存、每分片节点数和节点拓扑分别呈现；节点总数要由拓扑或有依据的
 计算得出。[DescribeDBInstances](https://docs.volcengine.com/docs/6293/65754) 的 NodeNumber 是每分片节点数，与 ShardNumber 相乘得到规格中的数据节点数，不含代理；实际运行状态另看各节点返回。
 
-参数普查先逐项比较返回的 CurrentValue 与 DefaultValue，再筛选展示项；遇到缺值记为未知。逐实例核对“相同 + 不同 + 未知 = 已比较条数”。只展示关键参数时，直接列已见差异即可。
+参数普查先逐项比较返回的 CurrentValue 与 DefaultValue，再筛选展示项；遇到缺值记为未知。逐实例核对“相同 + 不同 + 未知 = 已比较条数”。只展示关键参数时，直接列已见差异即可。`CurrentValue` 缺失或为 `None` 时写“当前值未取到（仅有默认值 X）”，不得写成“当前值=默认值”或“已核实为默认”。
 
-对外展示时间可直接引用带偏移的原始 ISO 时间。需要转北京时间时，用带时区的日期库一次转换完整年月日和时分，例如 Python 的 `datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Shanghai")).isoformat()`（从 datetime、zoneinfo 导入对应对象）。缺少时区时先核对定义。[DescribeBackupPlan](https://docs.volcengine.com/docs/6293/65765) 的 BackupHour 是 UTC+8 的一小时区间，ExpectNextBackupTime 才是带 Z 的预计执行时刻。判断是否与业务高峰冲突还需要业务负载依据。
+对外展示时间可直接引用带偏移的原始 ISO 时间。需要转北京时间时，用带时区的日期库一次转换完整年月日和时分，例如 Python 的 `datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Shanghai")).isoformat()`（从 datetime、zoneinfo 导入对应对象）。`MaintenanceTime`、`BackupHour` 等字段本身不带时区时，只原样输出字段值并注明“时区未注明”，不自行加 UTC/北京时间换算；需要换算时先找带偏移的字段（如 `ExpectNextBackupTime`）交叉核对。[DescribeBackupPlan](https://docs.volcengine.com/docs/6293/65765) 的 BackupHour 是 UTC+8 的一小时区间，ExpectNextBackupTime 才是带 Z 的预计执行时刻。判断是否与业务高峰冲突还需要业务负载依据。
 
 两次快照比较时固定同一 Region、实例集合/项目和权限上下文。分别列出配置变化、
 状态变化与用量变化。`Capacity.Used` 增长本身不是扩容，也不能归因于用户写入 Key。
@@ -41,6 +47,10 @@ ServiceType 用于确定产品类型；某个模块能否使用，要查该模�
 
 端口 6379、私网地址、密码认证模式和普通参数列表都不能确认 TLS 状态。优先读取显式 SSL 配置；若未返回，说明仍未知。一次成功握手只能证明该端点支持相应连接，不能证明所有客户端均采用 TLS。
 
+判断“有没有某个 Action 或开关”要用完整帮助或官方 API 列表；`ve redis --help`、`--help` 输出被 `head`/`grep`/终端截断时，只能写“已读取部分未见”，不能写“不存在”。帮助需要带值才能显示完整参数时，先按帮助补齐再判断。
+
+白名单按实例过滤为空、或只查了默认组，都不等于“没有绑定”。必须遍历候选组并核对关联明细，或明确写“绑定状态未完成全量核实”。
+
 沿 DNS → 网络路由/来源 → 白名单/安全组 → TLS → 认证/ACL → Redis 命令兼容性
 选择与错误相关的证据，不要求每次遍历整条链。
 - Running 只证明实例控制面状态，不证明客户端连通、认证成功或应用正确。
@@ -54,6 +64,9 @@ ServiceType 用于确定产品类型；某个模块能否使用，要查该模�
 先固定时间窗（含时区）、实例/节点维度和指标统计周期；相同窗口的证据才能关联。
 慢日志与热点列表需要处理分页，并标明采样条件、留存和权限限制。
 空集不等于没有性能问题，指标缺点不补 0，没有样本不虚构热点或慢 SQL。
+指标名未确认或返回 metric not found 时，结论是“该指标本次未取到”，不能写成“无压力/正常”。
+`ConnUtil` 是使用率，`MaxConnections` 是连接数上限，两者不能拼成“使用率对比上限”。
+Proxy 层的 QPS/连接数与 server 层的 KeyHit/连接数是不同口径，不能相加、互相替代或用一层数据断言另一层占比。
 
 查询已有分析结果和触发分析任务是两类操作。
 [CreateKeyScanJob](https://docs.volcengine.com/docs/cache/createkeyscanjob?lang=zh)
