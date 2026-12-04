@@ -41,6 +41,23 @@
 
 核查白名单时，按地域分页并对组 ID 去重。能按实例过滤就直接报告过滤结果。需遍历时，用集合计算：候选 = 全部组减去列表明确零关联的组；已核验 = 单查与批查中、关联明细完整的组 ID 并集；待核验 = 候选减去已核验。关联数量缺失或相互矛盾的组保留为候选。分别统计去重列表数和已核验候选数。只有列表完整、候选全部核实且无匹配时，才可断言该范围内无绑定。
 
+反查关联时字段是 `Result.AssociatedInstances[]`，元素含 `InstanceId`、`InstanceName`、`VPC`
+（不是 `DBInstances`）。最小流程：先保存 `DescribeAllowLists` 原始响应并从中提取全部组 ID，
+再逐组保存 `DescribeAllowListDetail` 响应，最后用下面脚本统计：
+
+```python
+import glob, json
+TARGET = "<instance-id>"
+details = [json.load(open(p)).get("Result", {}) for p in glob.glob("detail-*.json")]
+verified = [r for r in details if isinstance(r.get("AssociatedInstances"), list)]
+bound = [r for r in verified if any(i.get("InstanceId") == TARGET for i in r["AssociatedInstances"])]
+print({"total": len(details), "verified": len(verified),
+       "pending": len(details) - len(verified), "bound": len(bound)})
+```
+
+组 ID 的字段名以 `DescribeAllowLists` 实际返回为准；提取不到就保留 `pending`。
+`pending>0`、分页未闭合或字段缺失时，只能写“已核查 N 个，剩余 M 个未覆盖”，不能写“无绑定”。
+
 ## 读取范围与断言
 
 - **Action 是否存在**：用完整 `ve redis --help` 或官方 API 列表判断。输出被 `head`、`grep`、

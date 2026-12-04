@@ -83,6 +83,29 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Compliance gates after eval-yf0wbf (2026-12-04)
+
+Trace inspection confirmed the published 1.3.6 skill contained the previous rules and the
+model read them, but still violated them. Result correctness fell to 81.13 because stricter
+rules exposed unsupported claims that had previously passed: 5 x 0, 10 x 50, 38 x 100,
+1 x None. The five zeros were two module-capability assertions from `ServiceType`, two
+whitelist coverage over-claims and one mixed cost formula.
+
+The six hard gates at the top of `SKILL.md` are therefore written as trigger-word checks on
+the draft, not background guidance:
+
+| Gate | Failure it blocks |
+|---|---|
+| Module/edition capability | "Basic 不支持模块/必须换企业版" without an official clause |
+| Coverage count | "21 个白名单逐一查过/无一绑定" when only 10 were verified |
+| Timezone | converting `MaintenanceTime`/`BackupHour` without a timezone |
+| Amount | "已复算/已对账" while mixing 0.094 CNY/GiB·h and 0.188 CNY/h |
+| Threshold time | asserting a trigger minute when the first window minute was already over |
+| Field semantics/spec values | "密码已开启/在售/实测带宽" from `NoAuthMode`, `IsSaleSpec`, spec bandwidth |
+
+`api-evidence.md` now carries the correct `Result.AssociatedInstances[]` field and a
+verified/pending/bound counter; `workflows.md` carries a bill-formula reproduction snippet.
+
 ## Sources and packaging decisions
 
 - Product guidance: https://docs.volcengine.com/docs/cache?lang=zh
