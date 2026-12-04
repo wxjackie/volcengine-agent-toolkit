@@ -14,12 +14,7 @@ ServiceType 用于确定产品类型；某个模块能否使用，要查该模�
 没有价格数据只给计算口径和缺口，不编造金额、优惠或节省比例。
 成本回答先找同时匹配目标资源 ID、产品、账期及计费模式的账单行。账号级汇总可作背景；其中各行归属、代金券抵扣或出账延迟，只有关联明细才能判定。并列金额时逐项沿用字段含义：折后金额（DiscountBillAmount）、应付（PayableAmount）、已付（PaidAmount）。缺已付字段就留空。某行折后单价与原价的比值仅适用于该行；跨行外推时先核实 SKU、计量单位、数量和折扣适用范围。
 
-做任何金额测算前，先用 `金额 ÷ (数量 × 时长 × 单价)` 复现至少一条已有账单行；对不上差额、四舍五入、代金券或出账延迟时，只给公式、字段和缺口，不给确定金额，也不写“公式已确认”。测算必须写明目标档位、时长、折扣和未含项；没有目标规格或报价时停在口径。同一推导只用一个单价口径，不能把 `0.094 元/GiB·时` 和 `0.188 元/小时` 混在一起还写“已复算”。
-
-```python
-amount, count, hours, unit_price = 109.966892, 2, 584.9, 0.094
-print(amount / (count * hours * unit_price))  # 约 1.000 才可写“已复算”
-```
+对账先核同一实例、账期、金额字段及价格的计量单位。线性按量项目可用用量 × 对应单价；按容量时长计费时才再乘时长，已是 GiB·时的用量不能重复乘小时。折扣、抵扣、阶梯价按账单行分别处理。估算新方案时列目标档位、时长、适用报价和假设；缺价格可交付公式。只有同口径算得金额与明细相符，才称已对账。
 
 规格与配额按接口实际返回的档位原样引用，不把离散档位推成等差步长，也不补未返回的上下限。`ServiceType=Basic` 只说明产品类型，不能据此断言“没有模块能力”；模块可用性按版本、部署条件和官方条款判断。
 
@@ -35,7 +30,7 @@ print(amount / (count * hours * unit_price))  # 约 1.000 才可写“已复算�
 
 参数普查先逐项比较返回的 CurrentValue 与 DefaultValue，再筛选展示项；遇到缺值记为未知。逐实例核对“相同 + 不同 + 未知 = 已比较条数”。只展示关键参数时，直接列已见差异即可。`CurrentValue` 缺失或为 `None` 时写“当前值未取到（仅有默认值 X）”，不得写成“当前值=默认值”或“已核实为默认”。
 
-对外展示时间可直接引用带偏移的原始 ISO 时间。需要转北京时间时，用带时区的日期库一次转换完整年月日和时分，例如 Python 的 `datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Shanghai")).isoformat()`（从 datetime、zoneinfo 导入对应对象）。`MaintenanceTime`、`BackupHour` 等字段本身不带时区时，只原样输出字段值并注明“时区未注明”，不自行加 UTC/北京时间换算；需要换算时先找带偏移的字段（如 `ExpectNextBackupTime`）交叉核对。[DescribeBackupPlan](https://docs.volcengine.com/docs/6293/65765) 的 BackupHour 是 UTC+8 的一小时区间，ExpectNextBackupTime 才是带 Z 的预计执行时刻。判断是否与业务高峰冲突还需要业务负载依据。
+对外展示时间可直接引用带偏移的原始 ISO 时间。需要转北京时间时，用带时区的日期库一次转换完整年月日和时分，例如 Python 的 `datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Shanghai")).isoformat()`（从 datetime、zoneinfo 导入对应对象）。时间自带偏移时可直接换算；字段没有偏移时，先核实该 Action 对该字段的官方定义（例如 [DescribeBackupPlan 的 BackupHour](https://docs.volcengine.com/docs/6293/65765)）。定义明确才按其时区换算，缺定义就报告原值、注明时区未知。预计执行时刻可作交叉检查。判断是否与业务高峰冲突还需要业务负载依据。
 
 两次快照比较时固定同一 Region、实例集合/项目和权限上下文。分别列出配置变化、
 状态变化与用量变化。`Capacity.Used` 增长本身不是扩容，也不能归因于用户写入 Key。

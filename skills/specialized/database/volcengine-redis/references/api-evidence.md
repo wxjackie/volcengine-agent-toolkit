@@ -39,24 +39,17 @@
 
 列表和详情返回不同地址时保留字段来源。例如 `PrivateDirectAddress` 为空、详情 `VisitAddrs` 含 `DirectLink`，可以报告详情列出的直连地址；从指定 ECS 是否可用，需相应客户端的连通证据。比较两个实例是否同子网时核对子网 ID，需要判断网段时再核 CIDR；同 VPC 和地址前缀相似不足以判断。按分片 ID 与节点角色说明部署拓扑，`NodeNumber` 单字段不能证明代理入口会向客户端展示哪些节点。
 
-核查白名单时，按地域分页并对组 ID 去重。能按实例过滤就直接报告过滤结果。需遍历时，用集合计算：候选 = 全部组减去列表明确零关联的组；已核验 = 单查与批查中、关联明细完整的组 ID 并集；待核验 = 候选减去已核验。关联数量缺失或相互矛盾的组保留为候选。分别统计去重列表数和已核验候选数。只有列表完整、候选全部核实且无匹配时，才可断言该范围内无绑定。
+核查目标绑定，优先用支持实例过滤的查询并完成分页。需要从组反查时，分母来自该地域同轮列表去重后的组 ID。把每个组 ID 与其本轮成功且完整的详情对应，查询失败、关联明细不全或字段缺失时保留缺口。使用 `Result.AssociatedInstances[].InstanceId` 匹配目标。以下函数只处理本轮数据；传入按请求组 ID 索引的完整成功详情 Result，不能用详情文件数代替组列表。
 
-反查关联时字段是 `Result.AssociatedInstances[]`，元素含 `InstanceId`、`InstanceName`、`VPC`
-（不是 `DBInstances`）。最小流程：先保存 `DescribeAllowLists` 原始响应并从中提取全部组 ID，
-再逐组保存 `DescribeAllowListDetail` 响应，最后用下面脚本统计：
+从 skill 的 scripts 目录调用 [binding_coverage](../scripts/allowlist_coverage.py)：
 
 ```python
-import glob, json
-TARGET = "<instance-id>"
-details = [json.load(open(p)).get("Result", {}) for p in glob.glob("detail-*.json")]
-verified = [r for r in details if isinstance(r.get("AssociatedInstances"), list)]
-bound = [r for r in verified if any(i.get("InstanceId") == TARGET for i in r["AssociatedInstances"])]
-print({"total": len(details), "verified": len(verified),
-       "pending": len(details) - len(verified), "bound": len(bound)})
+from allowlist_coverage import binding_coverage
+
+coverage = binding_coverage(group_ids, details_by_requested_id, instance_id, listing_complete)
 ```
 
-组 ID 的字段名以 `DescribeAllowLists` 实际返回为准；提取不到就保留 `pending`。
-`pending>0`、分页未闭合或字段缺失时，只能写“已核查 N 个，剩余 M 个未覆盖”，不能写“无绑定”。
+分页未闭合或列表缺少组 ID 时，传 `listing_complete=False`，总数未知；仍可报告已证实的绑定。只有列表完整、待查组为空且没有命中时，才能报告该范围内无绑定。
 
 ## 读取范围与断言
 

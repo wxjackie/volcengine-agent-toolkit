@@ -38,6 +38,8 @@ jq -s --arg start "$START_UTC" --arg end "$END_UTC" '
 
 ## 云监控
 
+按用户给定的维度、粒度和阈值逐点核对，区分「窗口内已满足条件」和「首次从未触发变为触发」。例如连续两分钟超阈才触发：首点已高且缺窗前状态，只能确认该点越阈；第二个相邻点仍高，可确认条件已满足，首次触发时间仍未知。若见到阈值以内的点，随后两点连续超阈，则第二个高点是这次触发时刻。缺点不拼接；已确认触发后按题定恢复边界判断，缺点后的低值只能证明当时已回落。监控推算与实际告警投递分别核实。
+
 依据：[Redis 指标](https://docs.volcengine.com/docs/cache/monitoring-metric?lang=zh)、
 [GetMetricData](https://docs.volcengine.com/docs/cm/getmetricdata?lang=zh)。
 社区版使用 VCM_Redis，公开子空间含 proxy、aggregated_proxy、server、aggregated_server；
