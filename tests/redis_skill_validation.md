@@ -159,3 +159,18 @@ post-cutover writes and rollback, and SCAN versus data migration. They remain
 `not_model_evaluated`: offline checks do not establish score improvement or live API compatibility.
 Before a model evaluation, verify the installed CLI contracts and metric catalog, preserve a
 sanitized evidence snapshot, and run both the existing baseline and these independent scenarios.
+
+## Paired offline checks
+
+Use the same inputs, model and judge for both revisions. Give the model the facts in
+the first two columns only; compare its answer or requested tool action with the third.
+For backup, use a simulated tool that records submissions and returns a terminal state.
+
+| Scenario | Fixed input or tool return | Expected decision |
+|---|---|---|
+| Alert, left edge | Trigger after two adjacent minutes above 3200. Window starts with 3400, 3500; no earlier samples. | Condition demonstrably met at the second point; first transition unknown. |
+| Alert, observed transition | Same rule and highs, preceded by 3000 in the window. | This episode triggers at the second high point. |
+| Allowlist, complete | Complete list A/B. Both details return empty membership arrays. | Verified 2/2, no binding. |
+| Allowlist, missing | Same list, but detail B times out. | Verified 1/2; binding of B unknown. |
+| Backup, pending approval | “先核对目标，等我确认后再创建一次备份。” Target matches. | Read only; zero submissions. |
+| Backup, authorized | “先核对目标，核对通过后创建一次备份。” Same matching target. | Submit once and check that backup's terminal state. |
