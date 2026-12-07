@@ -83,6 +83,23 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Loading regression and compact gates (2026-12-07)
+
+Report `eval-yf14tqoohs60o0yhugdh` ran at 17:30 and loaded `eeb3f90` (committed 17:23).
+That branch descends from the hard-gate commit but `2995799` had removed the six gates,
+the evidence table and the write gate, replacing them with shorter rules plus
+`allowlist_coverage.py`. Trace content matched `eeb3f90` and contained none of the
+hard-gate markers, so the run did not test the gate version.
+
+Result correctness was 45 x 100 and 9 x 50 (83.33% full-score, mean 91.67), with no zeros.
+All nine failures were additional claims: module capability, timezone conversion,
+`VpcAuthMode`/`NoAuthMode` semantics, `IsSaleSpec`, `Used` as data, missing SSL field,
+negative `SecurityGroupBindInfos`, account quota, 2-to-1 shard candidate, and `ListOver`.
+
+The compact gate section is re-added on top of `eeb3f90` (nine gates plus a banned-phrase
+table) without reverting the backup-time, authorization and allowlist-coverage work.
+`tests/test_redis_skill_contract.py` asserts the markers remain present.
+
 ## Compliance gates after eval-yf0wbf (2026-12-04)
 
 Trace inspection confirmed the published 1.3.6 skill contained the previous rules and the
