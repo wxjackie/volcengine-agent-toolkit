@@ -83,6 +83,24 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Second pass after eval-yf152 (2026-12-07)
+
+Report `eval-yf152aups060o0yhue13` ran at 19:41 after `984a729` (19:28). Trace files
+contained the hard-gate and banned-phrase markers, so the gates were loaded. Result
+correctness was 48 x 100, 4 x 50 and 2 x 0: 88.89% full-score, mean 92.59, up from
+83.33% and 91.67 at 17:30.
+
+The two zeros were new quantitative-scope errors rather than gate violations:
+`QueryPriceForPayAsYouGo` results were relabelled to the wrong shard capacity, and
+proxy `ConnUtil` x `MaxConnections` was presented as the application pool size.
+The four fifties were an unreturned shard range (2-256/16384), a negative Action-list
+claim from a truncated list, a `CurrentRole` field rename plus truncated target backups,
+and a backup window inferred as a business peak/latency risk.
+
+Gates 10-13 and seven banned-phrase rows were added for price request/response pairing,
+connection scope, exact field names, and business-impact inference. The contract test
+now requires all thirteen gates and seventeen banned phrases.
+
 ## Loading regression and compact gates (2026-12-07)
 
 Report `eval-yf14tqoohs60o0yhugdh` ran at 17:30 and loaded `eeb3f90` (committed 17:23).
