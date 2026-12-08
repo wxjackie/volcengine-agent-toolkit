@@ -83,6 +83,21 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Third pass after eval-yf172 (2026-12-08)
+
+Report `eval-yf17243j7kbfsksoz4vx` ran at 14:05 after `7ee87dc` (11:36). Result
+correctness was 50 x 100 and 4 x 50, with no zeros: 92.59% full-score, mean 96.30,
+up from 88.89% and 92.59 at 19:41. The four fifties were additional claims rather
+than missing core answers: invented price semantics (copy multiplier, `Count` meaning),
+an empty instance filter presented as "no IP allowed" while a default `any` group existed,
+a wrong Action name (`ModifyDBInstanceNodeNumber`), and a hot-key sample described as
+50 independent records with unreturned `Total`/`ListOver` fields plus an over-broad
+backup date range that ignored `InstanceStatus=Deleted`.
+
+Gate 14 (sample structure) and extensions to gates 2, 10 and 12 cover these variants;
+seven banned-phrase rows were added. The contract test now requires fourteen gates and
+twenty-three banned phrases.
+
 ## Second pass after eval-yf152 (2026-12-07)
 
 Report `eval-yf152aups060o0yhue13` ran at 19:41 after `984a729` (19:28). Trace files

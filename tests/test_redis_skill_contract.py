@@ -18,8 +18,9 @@ GATES = [
     '身份/IAM',
     '价格引用',
     '连接口径',
-    '字段名逐字符',
+    '名称逐字符',
     '业务影响',
+    '样本结构',
 ]
 
 PHRASES = [
@@ -39,6 +40,13 @@ PHRASES = [
     '分片范围 2–256',
     'RestoreToNewInstance',
     '目标端 7 天备份均 Available',
+    '系统内置副本倍数',
+    '按 InstanceId 过滤 0 条',
+    'ModifyDBInstanceNodeNumber',
+    '热 Key `Total=50`',
+    '本页 50 条全部是同一个 key',
+    '备份覆盖 12-01 至 12-07',
+    '未发现失败/进行中备份',
 ]
 
 

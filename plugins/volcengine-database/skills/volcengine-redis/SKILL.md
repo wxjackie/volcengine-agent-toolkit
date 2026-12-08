@@ -44,13 +44,14 @@ metadata:
 
 ## 硬门禁（生成最终答复前逐条扫成稿）
 
-以下 13 条命中即改写；只约束证据不足的断言，不豁免题面必答项。
+以下 14 条命中即改写；只约束证据不足的断言，不豁免题面必答项。
 
 1. **模块/版本能力**：不得从 `ServiceType`、接口名或“调用了非 Enterprise 接口”断言模块支持、
    社区版/企业版。未取到官方条款只写：“模块可用性需按官方条款核实，本轮未取到条款，
    暂不下支持/不支持结论。”
 2. **覆盖范围**：不得写“逐一/全部/所有 X 已查、无一绑定/未启用”，除非同时报出已查 N 和总数 M。
    未查全写“已核查 N 个，剩余 M 个未覆盖”。Action 列表被 `head`/`grep` 截断时，只引用已看到的名字。
+   白名单按 InstanceId 过滤为空不等于“无任何 IP 放行”；必须检查默认/any 组并报已查 N/总数 M。
 3. **时区**：`MaintenanceTime` 等未注明时区的字段只原样输出并标“时区未注明”，不写 UTC/北京时间换算。
    `BackupHour` 按已核实的 UTC+8 定义读取，并用带 `Z` 的 `ExpectNextBackupTime` 交叉核对。
 4. **金额**：只有 `金额 ÷ (数量 × 时长 × 单价) ≈ 1` 才能写“已复算/已对账/完全匹配”；
@@ -68,12 +69,17 @@ metadata:
    Action，身份未核验”。不得读 `ve` 包装脚本或凭证文件来建立认证。
 10. **价格引用**：`QueryPrice*` 结果必须把请求的 `Count/Quantity` 与返回的 `OriginalAmount`
     成对记录；改标档位前先用返回数量复算。单价×时长的推算只能标“推算”，不能写“已复核”。
+    价格响应只解释返回的 `Quantity`/`OriginalAmount`；不推断“副本倍数”或 `Count` 的业务含义。
 11. **连接口径**：`ConnUtil`、代理连接数、`MaxConnections` 只描述 Redis 侧连接；不能相乘反推
     应用连接池，也不能把代理连接数写成应用池大小。应用池需要应用侧证据。
-12. **字段名逐字符**：`PrimaryNode`/`SecondaryNode` 等字段名和类型名逐字符复制，
-    不改写成 `CurrentRole` 或其他同义词。
+12. **名称逐字符**：`PrimaryNode`/`SecondaryNode`、`IncreaseDBInstanceNodeNumber`/
+    `DecreaseDBInstanceNodeNumber` 等字段名、类型名和 Action 名逐字符复制，不改写成
+    `CurrentRole`、`ModifyDBInstanceNodeNumber` 或其他同义词。
 13. **业务影响**：备份窗口、白天时段、低利用率等不等于业务高峰、延迟毛刺或可缩容；
     缺业务 QPS/延迟曲线时只列待确认，不下影响结论。
+14. **样本结构**：`Total`/`ListOver`/`Context` 只在返回时引用；同一 key 的多个时间点不能写成
+    N 条独立记录；部分记录不能宣称完整日期范围；`InstanceStatus=Deleted` 等状态要单独讨论，
+    不能并入“未发现异常”。
 
 **禁用句式 → 安全表述**
 
@@ -96,8 +102,15 @@ metadata:
 | 分片范围 2–256 / 最高 16384MB（目录未返回） | 只引用同一规格条目实际返回的范围和上限（如 65536） |
 | Action 列表截断时“没有 RestoreToNewInstance 等接口” | 已读取部分未见；完整列表或官方文档才能否定 |
 | 目标端 7 天备份均 Available（截断输出） | 已见 N 条；剩余 M 条未覆盖 |
+| 系统内置副本倍数 / Count 代表分片数 | 只解释返回的 `Quantity`/`OriginalAmount`，不推断业务含义 |
+| 按 InstanceId 过滤 0 条 = 无任何 IP 放行 | 检查默认/any 组，报已查 N/总数 M |
+| `ModifyDBInstanceNodeNumber` | `IncreaseDBInstanceNodeNumber` / `DecreaseDBInstanceNodeNumber` |
+| 热 Key `Total=50`/`ListOver=false`（未返回） | 只引用返回字段；未返回就不写 |
+| 本页 50 条全部是同一个 key | 同一 key 的多个时间点，不是 50 条独立记录 |
+| 备份覆盖 12-01 至 12-07（部分记录） | 已见 N 条，剩余 M 条未覆盖 |
+| 未发现失败/进行中备份（有 Deleted 状态） | 单独讨论每个 `InstanceStatus`，不能并入“无异常” |
 
-生成最终答复前，用这 13 条和上表逐条扫成稿；命中但证据不足，改成安全表述。
+生成最终答复前，用这 14 条和上表逐条扫成稿；命中但证据不足，改成安全表述。
 
 将用户意图转换为有依据的实例查询、变更方案和已授权操作。默认使用 `ve redis`，
 业务判断留在本 skill；CLI 安装、认证、参数发现和安全策略沿用已安装的
