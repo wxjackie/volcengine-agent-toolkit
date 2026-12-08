@@ -13,7 +13,7 @@ from diagnostic_plan import build_plan
 SOURCES = {'DescribeSlowLogs': 'slow', 'DescribeBigKeys': 'big', 'DescribeHotKeys': 'hot',
            'DescribeTasks': 'tasks', 'LookupEvents': 'audit', 'GetMetricData': 'metrics'}
 MODES = {'slow': 'cursor', 'big': 'sample', 'hot': 'sample', 'tasks': 'total',
-         'audit': 'token', 'metrics': 'series'}
+         'audit': 'continuation', 'metrics': 'series'}
 
 
 def field(obj, path):
@@ -48,7 +48,7 @@ def validate(plan, contracts):
         contract = contracts[req['action']]
         if not isinstance(contract.get('source'), str) or not contract['source'].strip():
             raise ValueError('record verified response contract source')
-        for key in ['items'] + ({'cursor': ['cursor', 'done'], 'token': ['cursor'], 'total': ['total']}.get(MODES[source], [])):
+        for key in ['items'] + ({'cursor': ['cursor', 'done'], 'continuation': ['cursor'], 'total': ['total']}.get(MODES[source], [])):
             if not isinstance(contract.get(key), str) or not contract[key].startswith('Result.'):
                 raise ValueError('response paths must be explicit Result fields')
 
@@ -103,18 +103,18 @@ def collect(plan, contracts, call, max_pages=10):
                         done = field(response, c['done'])
                         if type(done) is not bool:
                             raise ValueError('ListOver must be boolean')
-                        token = '' if done else field(response, c['cursor'])
+                        next_cursor = '' if done else field(response, c['cursor'])
                     else:
-                        token = field(response, c['cursor'])
-                        if not isinstance(token, str):
+                        next_cursor = field(response, c['cursor'])
+                        if not isinstance(next_cursor, str):
                             raise ValueError('NextToken must be string; absent field is not end proof')
-                        done = token == ''
+                        done = next_cursor == ''
                     if not done:
-                        if not isinstance(token, str) or not token or token in cursors:
+                        if not isinstance(next_cursor, str) or not next_cursor or next_cursor in cursors:
                             record['reason'] = 'missing_or_repeated_cursor'
                             break
-                        cursors.add(token)
-                        body['Context' if mode == 'cursor' else 'NextToken'] = token
+                        cursors.add(next_cursor)
+                        body['Context' if mode == 'cursor' else 'NextToken'] = next_cursor
                 if done:
                     record.update(status='complete', reason='contracted_end_reached')
                     break
