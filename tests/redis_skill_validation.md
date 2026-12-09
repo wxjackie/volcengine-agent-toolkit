@@ -83,6 +83,19 @@ cost and inspection cases, then the historical-latency and backup-timeout cases,
 full set. Record pass rate, mean score and unsupported-claim rate separately; a wording
 difference without a contradicted fact is not a skill regression.
 
+## Cross-check correction after eval-yf17243 (2026-12-09)
+
+A second reviewer found five result-correctness cells that the first review had left at 100
+but that contradict their own trace evidence: `010-T02` converted `14:08:12Z` to the next
+day 06:08 Beijing instead of 22:08; `004-T01` added a KB unit to an untyped `Size` value;
+`005-T01` called the minimum used-memory point the steady state and the max a burst;
+`013-T01` counted 9/12 allowlists instead of the returned 10/11; `038-T01` labelled a
+local 14:30 Beijing query time as UTC. Re-checking the spans confirmed all five, so the
+reviewed result-correctness score is 47/54 (87.04%, mean 93.52), not 53/54.
+
+Gate 14 (sample structure) and extensions to gates 2, 3, 6 and 12 cover these variants;
+five banned-phrase rows were added. `004-T02` and `025-T01` remain at 50.
+
 ## Second pass after eval-yf152 (2026-12-07)
 
 Report `eval-yf152aups060o0yhue13` ran at 19:41 after `984a729` (19:28). Trace files
